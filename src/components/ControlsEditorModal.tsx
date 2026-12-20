@@ -76,7 +76,7 @@ export const ControlsEditorModal: React.FC<ControlsEditorModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#100D0A]/96 p-3 backdrop-blur-md">
+    <div className="safe-area-modal fixed inset-0 z-50 flex flex-col bg-[#100D0A]/96 backdrop-blur-md">
       {/* Compact top toolbar */}
       <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-2 rounded-lg border-2 border-[#6B5A45] bg-[#211B15] px-3 py-2 shadow-xl">
         <div className="flex items-center gap-2">

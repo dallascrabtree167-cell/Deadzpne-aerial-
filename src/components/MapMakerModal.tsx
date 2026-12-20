@@ -497,8 +497,8 @@ export const MapMakerModal: React.FC<MapMakerModalProps> = ({
     selected?.layer === 'obstacle' ? map.obstacles[selected.index] ?? null : null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0A0806]/92 p-2 backdrop-blur-sm sm:p-3">
-      <div className="flex h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-lg border-2 border-[#6B543A] bg-[#17120D] text-[#E6DCC8] shadow-2xl">
+    <div className="safe-area-modal fixed inset-0 z-50 flex items-center justify-center bg-[#0A0806]/92 backdrop-blur-sm">
+      <div className="flex h-[94dvh] w-full max-w-6xl flex-col overflow-hidden rounded-lg border-2 border-[#6B543A] bg-[#17120D] text-[#E6DCC8] shadow-2xl">
         {/* Top Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#3A2E22] bg-[#120E0A] px-3.5 py-2">
           <div className="flex items-center gap-2.5">

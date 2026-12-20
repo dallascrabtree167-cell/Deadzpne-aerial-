@@ -95,12 +95,12 @@ export const GameHud: React.FC<GameHudProps> = ({
       : 0;
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-2 sm:p-2.5">
+    <div className="safe-area-pad pointer-events-none fixed inset-0 z-20 flex flex-col justify-between">
       {/* SINGLE CLEAN COMPACT TOP ROW */}
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex min-w-0 items-start justify-between gap-1.5 sm:gap-2">
         {/* TOP-LEFT: Compact HP, Armor, Adrenaline & Live Scrap */}
         {localPlayer && (
-          <div className="pointer-events-auto flex w-36 flex-col gap-0.5 rounded border border-[#4D3E2E]/85 bg-[#18130E]/82 px-2 py-1 backdrop-blur-[2px]">
+          <div className="pointer-events-auto flex w-32 shrink-0 flex-col gap-0.5 rounded border border-[#4D3E2E]/85 bg-[#18130E]/82 px-2 py-1 backdrop-blur-[2px] sm:w-36">
             <div className="flex items-center gap-1.5">
               <Heart className="h-2.5 w-2.5 shrink-0 text-[#C95443]" />
               <div className="h-1.5 flex-1 overflow-hidden rounded-[2px] bg-[#0F0C09]">
@@ -450,8 +450,8 @@ export const GameHud: React.FC<GameHudProps> = ({
 
       {/* GAME OVER / RANKED RESULTS MODAL */}
       {snapshot.phase === 'GAME_OVER' && (
-        <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-[#0F0B08]/82 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-lg border-2 border-[#5C4936] bg-[#1C1712] p-5 shadow-2xl">
+        <div className="safe-area-modal pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-[#0F0B08]/82 backdrop-blur-sm">
+          <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-lg border-2 border-[#5C4936] bg-[#1C1712] p-4 shadow-2xl sm:p-5">
             {isRanked && snapshot.rankedPlacements ? (
               <>
                 <div className="flex items-center gap-2 font-display text-xs font-semibold tracking-widest text-[#FF8C78] uppercase">

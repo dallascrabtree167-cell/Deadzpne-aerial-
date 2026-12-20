@@ -149,9 +149,14 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
   const restingAimX = aimDot.active ? aimDot.x : Math.cos(currentAngle) * 15;
   const restingAimY = aimDot.active ? aimDot.y : Math.sin(currentAngle) * 15;
 
+  const halfStickPad = Math.round(56 * scale + 8);
+  const topStickClearance = Math.round(56 * scale + 42);
+  const halfSkillW = Math.round(48 * scale + 8);
+  const halfSkillH = Math.round(24 * scale + 8);
+
   return (
     <div className="pointer-events-none fixed inset-0 z-30">
-      {/* MOVE JOYSTICK (customizable position & scale) */}
+      {/* MOVE JOYSTICK (customizable position & scale, clamped inside safe-area viewport) */}
       <div
         ref={moveRef}
         onPointerDown={handleMoveDown}
@@ -159,8 +164,8 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
         onPointerUp={handleMoveUp}
         onPointerCancel={handleMoveUp}
         style={{
-          left: `${controls.movePos.x}%`,
-          top: `${controls.movePos.y}%`,
+          left: `clamp(calc(env(safe-area-inset-left, 0px) + ${halfStickPad}px), ${controls.movePos.x}%, calc(100% - env(safe-area-inset-right, 0px) - ${halfStickPad}px))`,
+          top: `clamp(calc(env(safe-area-inset-top, 0px) + ${topStickClearance}px), ${controls.movePos.y}%, calc(100% - env(safe-area-inset-bottom, 0px) - ${halfStickPad}px))`,
           transform: `translate(-50%, -50%) scale(${scale})`,
         }}
         className="pointer-events-auto absolute h-28 w-28 touch-none rounded-full border-2 border-[#7A664E]/65 bg-[#1B1611]/55 shadow-[0_6px_18px_rgba(0,0,0,0.45)] backdrop-blur-[2px]"
@@ -178,7 +183,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
         />
       </div>
 
-      {/* AIM JOYSTICK (customizable position & scale) */}
+      {/* AIM JOYSTICK (customizable position & scale, clamped inside safe-area viewport) */}
       <div
         ref={aimRef}
         onPointerDown={handleAimDown}
@@ -186,8 +191,8 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
         onPointerUp={handleAimUp}
         onPointerCancel={handleAimUp}
         style={{
-          left: `${controls.aimPos.x}%`,
-          top: `${controls.aimPos.y}%`,
+          left: `clamp(calc(env(safe-area-inset-left, 0px) + ${halfStickPad}px), ${controls.aimPos.x}%, calc(100% - env(safe-area-inset-right, 0px) - ${halfStickPad}px))`,
+          top: `clamp(calc(env(safe-area-inset-top, 0px) + ${topStickClearance}px), ${controls.aimPos.y}%, calc(100% - env(safe-area-inset-bottom, 0px) - ${halfStickPad}px))`,
           transform: `translate(-50%, -50%) scale(${scale})`,
         }}
         className="pointer-events-auto absolute h-28 w-28 touch-none rounded-full border-2 border-[#7A664E]/65 bg-[#1B1611]/55 shadow-[0_6px_18px_rgba(0,0,0,0.45)] backdrop-blur-[2px]"
@@ -205,7 +210,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
         />
       </div>
 
-      {/* SKILL TRIGGER BUTTON (customizable position & scale) */}
+      {/* SKILL TRIGGER BUTTON (customizable position & scale, clamped inside safe-area viewport) */}
       {skillId && (() => {
         const cfg = SKILLS[skillId];
         const ready = skillCooldownSec <= 0;
@@ -231,8 +236,8 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
                 : 'border-[#45382B] bg-[#16120E]/75 text-[#8F7E68]'
             }`}
             style={{
-              left: `${controls.skillPos.x}%`,
-              top: `${controls.skillPos.y}%`,
+              left: `clamp(calc(env(safe-area-inset-left, 0px) + ${halfSkillW}px), ${controls.skillPos.x}%, calc(100% - env(safe-area-inset-right, 0px) - ${halfSkillW}px))`,
+              top: `clamp(calc(env(safe-area-inset-top, 0px) + ${halfSkillH + 38}px), ${controls.skillPos.y}%, calc(100% - env(safe-area-inset-bottom, 0px) - ${halfSkillH}px))`,
               transform: `translate(-50%, -50%) scale(${scale})`,
               ...(ready
                 ? {
@@ -260,7 +265,10 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
       })()}
 
       {/* CENTER-BOTTOM: Adrenaline Revive Prompt & Ground Gun Swap Prompt */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-3 flex flex-col items-center gap-1.5">
+      <div
+        className="pointer-events-none fixed inset-x-0 flex flex-col items-center gap-1.5"
+        style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
+      >
         {nearbyDownedTeammate && onReviveTeammate && (
           <button
             type="button"

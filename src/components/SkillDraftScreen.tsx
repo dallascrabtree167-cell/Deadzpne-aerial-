@@ -59,7 +59,7 @@ export const SkillDraftScreen: React.FC<SkillDraftScreenProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col justify-between overflow-y-auto bg-[#14100C]/96 p-3 text-[#E6DCC8] sm:p-5">
+    <div className="safe-area-modal fixed inset-0 z-40 flex flex-col justify-between overflow-y-auto bg-[#14100C]/96 text-[#E6DCC8]">
       {/* Top Draft Header */}
       <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 border-b border-[#3D3125] pb-2.5">
         <div className="flex items-center gap-3">

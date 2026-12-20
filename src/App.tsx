@@ -3,6 +3,7 @@ import { RotateCw } from 'lucide-react';
 import { DevPanelModal } from './components/DevPanelModal';
 import { GameHud } from './components/GameHud';
 import { MapMakerModal } from './components/MapMakerModal';
+import { OfflineIndicator } from './components/PWAInstallButton';
 import { SkillDraftScreen } from './components/SkillDraftScreen';
 import { PlayLaunchOptions, TitleScreen } from './components/TitleScreen';
 import { TouchControls } from './components/TouchControls';
@@ -127,40 +128,30 @@ export default function App() {
     }
   }, [playerId, setCustomMap]);
 
-  // Private Developer Panel session state (hidden from regular players)
-  const [devPin, setDevPin] = useState<string | null>(() => {
-    try {
-      return sessionStorage.getItem('dz_dev_pin');
-    } catch {
-      return null;
-    }
-  });
+  // Private Developer Panel session token (kept strictly in React memory, never in web storage)
+  const [devToken, setDevToken] = useState<string | null>(null);
   const [devModalOpen, setDevModalOpen] = useState(false);
 
-  const handleUnlockDev = useCallback((pin: string) => {
-    try {
-      sessionStorage.setItem('dz_dev_pin', pin);
-    } catch {
-      // ignore
-    }
-    setDevPin(pin);
+  const handleUnlockDev = useCallback((token: string) => {
+    setDevToken(token);
   }, []);
 
   const handleLockDev = useCallback(() => {
-    try {
-      sessionStorage.removeItem('dz_dev_pin');
-    } catch {
-      // ignore
+    if (devToken) {
+      fetch('/api/dev/logout', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${devToken}` },
+      }).catch(() => {});
     }
-    setDevPin(null);
-  }, []);
+    setDevToken(null);
+  }, [devToken]);
 
   const handleDevAction = useCallback(
     (action: DevActionPayload) => {
-      if (!devPin) return;
-      sendDevAction(devPin, action);
+      if (!devToken) return;
+      sendDevAction(devToken, action);
     },
-    [devPin, sendDevAction]
+    [devToken, sendDevAction]
   );
 
   // Global private developer shortcut (Ctrl+Shift+D or F9)
@@ -280,18 +271,27 @@ export default function App() {
     return () => document.removeEventListener('click', onGlobalClick, true);
   }, []);
 
-  // Watch orientation changes to enforce landscape
+  // Watch orientation, fullscreen, and visualViewport changes to enforce landscape cleanly
   useEffect(() => {
     const checkOrientation = () => {
-      const portrait = window.innerHeight > window.innerWidth;
+      const vw = window.visualViewport?.width ?? window.innerWidth;
+      const vh = window.visualViewport?.height ?? window.innerHeight;
+      const portrait = vh > vw;
       setIsPortrait(portrait);
       if (!portrait) setDismissPortraitWarn(false);
     };
+    checkOrientation();
     window.addEventListener('resize', checkOrientation);
     window.addEventListener('orientationchange', checkOrientation);
+    document.addEventListener('fullscreenchange', checkOrientation);
+    document.addEventListener('webkitfullscreenchange', checkOrientation);
+    window.visualViewport?.addEventListener('resize', checkOrientation);
     return () => {
       window.removeEventListener('resize', checkOrientation);
       window.removeEventListener('orientationchange', checkOrientation);
+      document.removeEventListener('fullscreenchange', checkOrientation);
+      document.removeEventListener('webkitfullscreenchange', checkOrientation);
+      window.visualViewport?.removeEventListener('resize', checkOrientation);
     };
   }, []);
 
@@ -636,17 +636,40 @@ export default function App() {
     let lastFrameTime = performance.now();
     let lastInputSentAt = 0;
 
-    const resize = () => {
+    const syncCanvasSize = () => {
       const canvas = canvasRef.current;
-      if (!canvas) return;
+      if (!canvas) return { viewW: window.innerWidth, viewH: window.innerHeight, dpr: 1 };
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(window.innerWidth * dpr);
-      canvas.height = Math.floor(window.innerHeight * dpr);
-      canvas.style.width = `${window.innerWidth}px`;
-      canvas.style.height = `${window.innerHeight}px`;
+      const rect = canvas.getBoundingClientRect();
+      const cssW = Math.max(1, Math.round(rect.width || window.visualViewport?.width || window.innerWidth));
+      const cssH = Math.max(1, Math.round(rect.height || window.visualViewport?.height || window.innerHeight));
+      const targetW = Math.max(1, Math.round(cssW * dpr));
+      const targetH = Math.max(1, Math.round(cssH * dpr));
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      return { viewW: cssW, viewH: cssH, dpr };
+    };
+
+    const resize = () => {
+      syncCanvasSize();
+      // Re-sync after fullscreen/orientation layout settles on mobile browsers
+      window.requestAnimationFrame(() => syncCanvasSize());
     };
     resize();
     window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', resize);
+    document.addEventListener('fullscreenchange', resize);
+    document.addEventListener('webkitfullscreenchange', resize);
+    window.visualViewport?.addEventListener('resize', resize);
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' && canvasRef.current
+        ? new ResizeObserver(() => syncCanvasSize())
+        : null;
+    if (resizeObserver && canvasRef.current) {
+      resizeObserver.observe(canvasRef.current);
+    }
 
     const frame = (now: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
@@ -655,9 +678,7 @@ export default function App() {
       const canvas = canvasRef.current;
       const snap = snapshotRef.current;
       if (canvas && snap) {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const viewW = canvas.width / dpr;
-        const viewH = canvas.height / dpr;
+        const { viewW, viewH, dpr } = syncCanvasSize();
 
         // Combine circular Move Joystick + optional WASD keys
         const keys = keysRef.current;
@@ -711,14 +732,16 @@ export default function App() {
           }
           pred.angle = aimAngleRef.current;
 
-          // Frame-rate-independent smooth camera follow
+          // Frame-rate-independent smooth camera follow (auto-scales cleanly on short landscape viewports)
           const cam = cameraRef.current;
+          const responsiveScale = viewH < 560 ? Math.max(0.72, viewH / 560) : 1;
+          const targetZoom = zoomRef.current * responsiveScale;
           const lookAheadX = Math.cos(pred.angle) * 44;
           const lookAheadY = Math.sin(pred.angle) * 44;
           const camAlpha = 1 - Math.exp(-8.5 * dt);
           cam.x += (pred.x + lookAheadX - cam.x) * camAlpha;
           cam.y += (pred.y + lookAheadY - cam.y) * camAlpha;
-          cam.zoom += (zoomRef.current - cam.zoom) * (1 - Math.exp(-10 * dt));
+          cam.zoom += (targetZoom - cam.zoom) * (1 - Math.exp(-10 * dt));
 
           // Send input to server at ~30Hz
           if (now - lastInputSentAt >= 32) {
@@ -735,10 +758,12 @@ export default function App() {
           const spectateTarget = snap.players.find((p) => p.alive);
           if (spectateTarget) {
             const cam = cameraRef.current;
+            const responsiveScale = viewH < 560 ? Math.max(0.72, viewH / 560) : 1;
+            const targetZoom = zoomRef.current * responsiveScale;
             const camAlpha = 1 - Math.exp(-6 * dt);
             cam.x += (spectateTarget.x - cam.x) * camAlpha;
             cam.y += (spectateTarget.y - cam.y) * camAlpha;
-            cam.zoom += (zoomRef.current - cam.zoom) * (1 - Math.exp(-10 * dt));
+            cam.zoom += (targetZoom - cam.zoom) * (1 - Math.exp(-10 * dt));
           }
         }
 
@@ -856,6 +881,11 @@ export default function App() {
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
+      window.removeEventListener('orientationchange', resize);
+      document.removeEventListener('fullscreenchange', resize);
+      document.removeEventListener('webkitfullscreenchange', resize);
+      window.visualViewport?.removeEventListener('resize', resize);
+      resizeObserver?.disconnect();
     };
   }, [playerId, snapshotRef, activeMapRef, effectsRef, sendMessage]);
 
@@ -1026,12 +1056,12 @@ export default function App() {
           onPlay={handlePlay}
           activeMapName={savedCustomMap?.name ?? 'Rustic Crossroads XL'}
           onOpenMapMaker={() => setMapMakerOpen(true)}
-          isDevUnlocked={Boolean(devPin)}
+          isDevUnlocked={Boolean(devToken)}
           onOpenDev={() => setDevModalOpen(true)}
         />
         {devModalOpen && (
           <DevPanelModal
-            devPin={devPin}
+            devToken={devToken}
             snapshot={null}
             localPlayerId={null}
             onUnlock={handleUnlockDev}
@@ -1052,19 +1082,20 @@ export default function App() {
             onClose={() => setMapMakerOpen(false)}
           />
         )}
+        <OfflineIndicator />
       </>
     );
   }
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#16120E]">
+    <div className="fixed inset-0 h-full w-full overflow-hidden bg-[#16120E]">
       <canvas
         ref={canvasRef}
         onPointerDown={handleCanvasPointerDown}
         onPointerMove={handleCanvasPointerMove}
         onPointerUp={handleCanvasPointerUp}
         onPointerCancel={handleCanvasPointerUp}
-        className="cursor-crosshair"
+        className="block h-full w-full cursor-crosshair"
       />
       {hudSnapshot.phase === 'SKILL_SELECT' ? (
         <SkillDraftScreen
@@ -1083,7 +1114,7 @@ export default function App() {
             activeMap={activeMap}
             banner={banner}
             showMinimap={settings.showMinimap}
-            isDevUnlocked={Boolean(devPin)}
+            isDevUnlocked={Boolean(devToken)}
             onOpenDev={() => setDevModalOpen(true)}
             onSwitchWeapon={handleSwitchWeapon}
             onUseRevive={useRevive}
@@ -1112,7 +1143,7 @@ export default function App() {
       )}
       {devModalOpen && (
         <DevPanelModal
-          devPin={devPin}
+          devToken={devToken}
           snapshot={hudSnapshot}
           localPlayerId={playerId}
           onUnlock={handleUnlockDev}
@@ -1133,6 +1164,7 @@ export default function App() {
           onClose={() => setMapMakerOpen(false)}
         />
       )}
+      <OfflineIndicator />
     </div>
   );
 }

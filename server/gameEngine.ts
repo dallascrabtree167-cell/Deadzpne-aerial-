@@ -53,9 +53,8 @@ import {
   resolveWorldCollisions,
   sanitizeMapData,
 } from '../src/shared/mapData.ts';
+import { isValidDevToken } from './devAuth.ts';
 import { LeaderboardStore } from './leaderboard.ts';
-
-export const DEV_PIN = (process.env.DEV_PIN || '2026').trim();
 
 const TICK_RATE_HZ = 30;
 const TICK_MS = 1000 / TICK_RATE_HZ;
@@ -900,7 +899,7 @@ class GameRoom {
         break;
       }
       case 'dev_action': {
-        if (msg.pin !== DEV_PIN) return;
+        if (!isValidDevToken(msg.token)) return;
         this.handleDevAction(player, msg.action, now);
         break;
       }

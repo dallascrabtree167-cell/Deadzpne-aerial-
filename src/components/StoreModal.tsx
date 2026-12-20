@@ -217,8 +217,8 @@ export const StoreModal: React.FC<StoreModalProps> = ({
     : null;
 
   return (
-    <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#0D0A07]/85 p-2.5 sm:p-4 backdrop-blur-sm">
-      <div className="flex h-[88vh] max-h-[680px] w-full max-w-4xl flex-col overflow-hidden rounded-lg border-2 border-[#594836] bg-[#1B1611] shadow-2xl">
+    <div className="safe-area-modal fixed inset-0 z-30 flex items-center justify-center bg-[#0D0A07]/85 backdrop-blur-sm">
+      <div className="flex h-[92dvh] max-h-[680px] w-full max-w-4xl flex-col overflow-hidden rounded-lg border-2 border-[#594836] bg-[#1B1611] shadow-2xl">
         {/* Top Header */}
         <div className="flex shrink-0 items-center justify-between gap-4 border-b border-[#3D3125] bg-[#18130E] px-5 py-3">
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">

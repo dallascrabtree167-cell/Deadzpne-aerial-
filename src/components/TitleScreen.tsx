@@ -38,6 +38,7 @@ import {
 import { soundEngine } from '../game/sound';
 import { StoreBundlePack, StoreColorItem, StoreProfile } from '../shared/storeCatalog';
 import { ControlsEditorModal } from './ControlsEditorModal';
+import { PWAInstallButton } from './PWAInstallButton';
 import { RankBadge } from './RankBadge';
 import { StoreModal } from './StoreModal';
 
@@ -236,9 +237,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const canSaveRename = cleanedRename.length >= 3 && cleanedRename !== gamertag;
 
   return (
-    <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[#14100C] text-[#E6DCC8]">
+    <div className="safe-area-pad relative flex h-full w-full items-center justify-center overflow-x-hidden overflow-y-auto bg-[#14100C] text-[#E6DCC8]">
       {/* Full-bleed rustic apocalypse crossroads painting */}
-      <div className="pointer-events-none absolute inset-0">
+      <div className="pointer-events-none fixed inset-0">
         {!imgError ? (
           <img
             src={HERO_IMAGE_PATH}
@@ -258,7 +259,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         <button
           type="button"
           onClick={onOpenDev}
-          className="absolute top-4 left-5 z-20 inline-flex items-center gap-1.5 rounded border border-[#477A52] bg-[#132417]/90 px-2.5 py-1 font-mono-tabular text-[11px] font-bold text-[#7EF09A] transition-colors hover:border-[#5EE881]"
+          style={{
+            top: 'max(0.75rem, env(safe-area-inset-top, 0px))',
+            left: 'max(1rem, env(safe-area-inset-left, 0px))',
+          }}
+          className="fixed z-20 inline-flex items-center gap-1.5 rounded border border-[#477A52] bg-[#132417]/90 px-2.5 py-1 font-mono-tabular text-[11px] font-bold text-[#7EF09A] transition-colors hover:border-[#5EE881]"
         >
           <Terminal className="h-3.5 w-3.5" />
           DEV
@@ -267,7 +272,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
       {/* Survivor Gamertag Badge with Visible Rank Star (Top-Right) */}
       {gamertag && (
-        <div className="absolute top-4 right-5 z-20 flex flex-col items-end text-right">
+        <div
+          style={{
+            top: 'max(0.75rem, env(safe-area-inset-top, 0px))',
+            right: 'max(1rem, env(safe-area-inset-right, 0px))',
+          }}
+          className="fixed z-20 flex flex-col items-end text-right"
+        >
           <div className="text-[10px] font-semibold tracking-widest text-[#A8977E] uppercase">
             Survivor · {rankInfo.tierName}
           </div>
@@ -276,7 +287,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               points={effectiveRankedPoints}
               leaderboardRank={effectiveLeaderboardRank}
             />
-            <span className="font-display text-lg font-bold tracking-wide text-[#F2E8D5]">
+            <span className="font-display text-base font-bold tracking-wide text-[#F2E8D5] sm:text-lg">
               {gamertag}
             </span>
           </div>
@@ -287,12 +298,12 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       {!gamertag ? (
         <form
           onSubmit={handleSubmitTag}
-          className="relative z-20 w-full max-w-sm rounded-lg border-2 border-[#594836] bg-[#1A1510]/95 p-6 shadow-2xl"
+          className="relative z-20 my-auto w-full max-w-sm rounded-lg border-2 border-[#594836] bg-[#1A1510]/95 p-5 shadow-2xl sm:p-6"
         >
           <p className="font-display text-xs font-semibold tracking-[0.2em] text-[#C8964A] uppercase">
             Survivor Profile
           </p>
-          <h1 className="font-display mt-1 text-3xl font-bold tracking-wide text-[#F2E8D5] uppercase">
+          <h1 className="font-display mt-1 text-2xl font-bold tracking-wide text-[#F2E8D5] uppercase sm:text-3xl">
             Create Name
           </h1>
           <p className="mt-1.5 text-xs leading-relaxed text-[#B5A48B]">
@@ -306,34 +317,34 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             maxLength={16}
             placeholder="e.g. DustyRanger99"
             autoFocus
-            className="mt-4 w-full rounded border border-[#5C4B38] bg-[#110D0A] px-3.5 py-2.5 text-sm font-semibold text-[#F2E8D5] outline-none focus:border-[#D4A154]"
+            className="mt-3.5 w-full rounded border border-[#5C4B38] bg-[#110D0A] px-3.5 py-2.5 text-sm font-semibold text-[#F2E8D5] outline-none focus:border-[#D4A154]"
           />
 
           <button
             type="submit"
             disabled={draftTag.trim().replace(/[^a-zA-Z0-9_-]/g, '').length < 3}
-            className="mt-4 w-full rounded border border-[#D4A154] bg-[#A84928] py-2.5 font-display text-base font-bold tracking-wider text-[#FAF0DD] uppercase transition-colors hover:bg-[#BC532E] disabled:opacity-45"
+            className="mt-3.5 w-full rounded border border-[#D4A154] bg-[#A84928] py-2.5 font-display text-base font-bold tracking-wider text-[#FAF0DD] uppercase transition-colors hover:bg-[#BC532E] disabled:opacity-45"
           >
             Continue
           </button>
         </form>
       ) : (
-        /* CLEAN MAIN LOBBY HUD: PLAY · STORE · LEADERBOARDS · SETTINGS */
-        <div className="relative z-10 flex w-full max-w-4xl flex-col items-start justify-center px-8 sm:px-12">
+        /* CLEAN MAIN LOBBY HUD: PLAY · STORE · LEADERBOARDS · SETTINGS (Compact on short landscape screens) */
+        <div className="relative z-10 my-auto flex w-full max-w-4xl flex-col items-start justify-center px-5 py-3 sm:px-10 [@media(max-height:480px)]:py-2">
           <h1
             onClick={handleTitleTap}
-            className="font-display select-none text-5xl font-bold tracking-tight text-[#F5ECD9] drop-shadow-lg sm:text-7xl"
+            className="font-display select-none text-4xl font-bold tracking-tight text-[#F5ECD9] drop-shadow-lg sm:text-6xl lg:text-7xl [@media(max-height:480px)]:text-4xl"
           >
             DEAD ZONE SURVIVAL
           </h1>
 
           {errorMsg && (
-            <div className="mt-3 rounded border border-[#8A3528] bg-[#361611]/90 px-3.5 py-2 text-xs text-[#F2C3B8]">
+            <div className="mt-2 rounded border border-[#8A3528] bg-[#361611]/90 px-3.5 py-1.5 text-xs text-[#F2C3B8]">
               {errorMsg}
             </div>
           )}
 
-          <div className="mt-7 flex w-64 flex-col gap-3">
+          <div className="mt-5 flex w-64 flex-col gap-2.5 [@media(max-height:480px)]:mt-3 [@media(max-height:480px)]:grid [@media(max-height:480px)]:w-full [@media(max-height:480px)]:max-w-lg [@media(max-height:480px)]:grid-cols-2 [@media(max-height:480px)]:gap-2">
             <button
               type="button"
               disabled={!connected}
@@ -344,7 +355,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   setModal('play');
                 }
               }}
-              className="inline-flex items-center justify-center gap-2.5 rounded border-2 border-[#D4A154] bg-[#A84928] px-6 py-3.5 font-display text-xl font-bold tracking-wider text-[#FAF0DD] uppercase shadow-xl transition-colors hover:bg-[#BC532E] disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2.5 rounded border-2 border-[#D4A154] bg-[#A84928] px-6 py-3 font-display text-xl font-bold tracking-wider text-[#FAF0DD] uppercase shadow-xl transition-colors hover:bg-[#BC532E] disabled:opacity-50 [@media(max-height:480px)]:col-span-2 [@media(max-height:480px)]:py-2.5 [@media(max-height:480px)]:text-lg"
             >
               <Play className="h-5 w-5 fill-current" />
               {connected ? (inviteRoom ? `Join Squad (${inviteRoom})` : 'Play') : 'Connecting...'}
@@ -353,7 +364,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <button
               type="button"
               onClick={() => setModal('store')}
-              className="inline-flex items-center justify-center gap-2.5 rounded border border-[#594836] bg-[#1C1611]/90 px-6 py-3 font-display text-lg font-semibold tracking-wider text-[#E6DCC8] uppercase transition-colors hover:border-[#D4A154] hover:bg-[#292119]"
+              className="inline-flex items-center justify-center gap-2.5 rounded border border-[#594836] bg-[#1C1611]/90 px-6 py-2.5 font-display text-lg font-semibold tracking-wider text-[#E6DCC8] uppercase transition-colors hover:border-[#D4A154] hover:bg-[#292119] [@media(max-height:480px)]:py-2 [@media(max-height:480px)]:text-base"
             >
               <ShoppingBag className="h-4 w-4 text-[#D4A154]" />
               Store
@@ -362,7 +373,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <button
               type="button"
               onClick={() => setModal('leaderboards')}
-              className="inline-flex items-center justify-center gap-2.5 rounded border border-[#594836] bg-[#1C1611]/90 px-6 py-3 font-display text-lg font-semibold tracking-wider text-[#E6DCC8] uppercase transition-colors hover:border-[#8F785D] hover:bg-[#292119]"
+              className="inline-flex items-center justify-center gap-2.5 rounded border border-[#594836] bg-[#1C1611]/90 px-6 py-2.5 font-display text-lg font-semibold tracking-wider text-[#E6DCC8] uppercase transition-colors hover:border-[#8F785D] hover:bg-[#292119] [@media(max-height:480px)]:py-2 [@media(max-height:480px)]:text-base"
             >
               <Trophy className="h-4 w-4 text-[#D4A154]" />
               Leaderboards
@@ -371,19 +382,23 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <button
               type="button"
               onClick={() => setModal('settings')}
-              className="inline-flex items-center justify-center gap-2.5 rounded border border-[#594836] bg-[#1C1611]/90 px-6 py-3 font-display text-lg font-semibold tracking-wider text-[#E6DCC8] uppercase transition-colors hover:border-[#8F785D] hover:bg-[#292119]"
+              className="inline-flex items-center justify-center gap-2.5 rounded border border-[#594836] bg-[#1C1611]/90 px-6 py-2.5 font-display text-lg font-semibold tracking-wider text-[#E6DCC8] uppercase transition-colors hover:border-[#8F785D] hover:bg-[#292119] [@media(max-height:480px)]:py-2 [@media(max-height:480px)]:text-base"
             >
               <Settings className="h-4 w-4 text-[#B5A48B]" />
               Settings
             </button>
+
+            <div className="[@media(max-height:480px)]:flex [@media(max-height:480px)]:items-stretch [&>button]:w-full">
+              <PWAInstallButton />
+            </div>
           </div>
         </div>
       )}
 
       {/* PLAY MODE SELECTION HUD (Multiplayer Global · Single Player + Bot Fill · Ranked PvP) */}
       {modal === 'play' && (
-        <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#0D0A07]/86 p-3 sm:p-5 backdrop-blur-sm">
-          <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg border-2 border-[#594836] bg-[#1B1611] shadow-2xl">
+        <div className="safe-area-modal fixed inset-0 z-30 flex items-center justify-center bg-[#0D0A07]/86 backdrop-blur-sm">
+          <div className="flex max-h-[94dvh] w-full max-w-5xl flex-col overflow-hidden rounded-lg border-2 border-[#594836] bg-[#1B1611] shadow-2xl">
             <div className="flex shrink-0 items-center justify-between border-b border-[#3D3125] bg-[#16120D] px-5 py-3">
               <div className="flex items-center gap-3">
                 <h2 className="font-display text-2xl font-bold tracking-wider text-[#F2E8D5] uppercase">
@@ -640,8 +655,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
       {/* LEADERBOARDS MODAL */}
       {modal === 'leaderboards' && (
-        <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#0D0A07]/82 p-4 backdrop-blur-sm">
-          <div className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-lg border-2 border-[#594836] bg-[#1B1611] shadow-2xl">
+        <div className="safe-area-modal fixed inset-0 z-30 flex items-center justify-center bg-[#0D0A07]/82 backdrop-blur-sm">
+          <div className="flex max-h-[92dvh] w-full max-w-lg flex-col rounded-lg border-2 border-[#594836] bg-[#1B1611] shadow-2xl">
             <div className="flex items-center justify-between border-b border-[#3D3125] px-5 py-3.5">
               <h2 className="font-display text-2xl font-bold tracking-wider text-[#F2E8D5] uppercase">
                 Leaderboards
@@ -747,8 +762,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
       {/* SETTINGS MODAL (Profile & Name · Sound & Audio · Game Settings — Zero Radio Picker) */}
       {modal === 'settings' && (
-        <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#0D0A07]/84 p-3 sm:p-4 backdrop-blur-sm">
-          <div className="flex h-[82vh] max-h-[560px] w-full max-w-2xl flex-col overflow-hidden rounded-lg border-2 border-[#594836] bg-[#1B1611] shadow-2xl">
+        <div className="safe-area-modal fixed inset-0 z-30 flex items-center justify-center bg-[#0D0A07]/84 backdrop-blur-sm">
+          <div className="flex h-[92dvh] max-h-[560px] w-full max-w-2xl flex-col overflow-hidden rounded-lg border-2 border-[#594836] bg-[#1B1611] shadow-2xl">
             {/* Header */}
             <div className="flex shrink-0 items-center justify-between border-b border-[#3D3125] bg-[#18130E] px-5 py-3">
               <h2 className="font-display text-2xl font-bold tracking-wider text-[#F2E8D5] uppercase">
@@ -899,6 +914,17 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                             Wave {personalRecord ? personalRecord.bestRound : 1}
                           </div>
                         </div>
+                      </div>
+                      <div className="mt-4 flex items-center justify-between border-t border-[#33291F] pt-3 text-xs text-[#9E8D74]">
+                        <span>Zero personal data collected.</span>
+                        <a
+                          href="/privacy.html"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-display font-bold tracking-wider text-[#D4A154] uppercase underline decoration-[#D4A154]/50 hover:text-[#F5CE85]"
+                        >
+                          Privacy Policy
+                        </a>
                       </div>
                     </div>
                   </div>
@@ -1301,8 +1327,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
       {/* RANKED LADDER & TROPHY STAKES MODAL */}
       {showRankLadder && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#0D0A07]/88 p-4 backdrop-blur-sm">
-          <div className="flex max-h-[86vh] w-full max-w-xl flex-col overflow-hidden rounded-lg border-2 border-[#7A3528] bg-[#1B1511] shadow-2xl">
+        <div className="safe-area-modal fixed inset-0 z-40 flex items-center justify-center bg-[#0D0A07]/88 backdrop-blur-sm">
+          <div className="flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-lg border-2 border-[#7A3528] bg-[#1B1511] shadow-2xl">
             <div className="flex items-center justify-between border-b border-[#3D2E25] bg-[#16100D] px-5 py-3">
               <div>
                 <h3 className="font-display text-xl font-bold tracking-wider text-[#FFF0E6] uppercase">

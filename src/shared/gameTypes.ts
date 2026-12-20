@@ -850,7 +850,7 @@ export type ClientMessage =
   | { type: 'use_skip' }
   | { type: 'revive_teammate'; targetId?: string }
   | { type: 'give_up' }
-  | { type: 'dev_action'; pin: string; action: DevActionPayload }
+  | { type: 'dev_action'; token: string; action: DevActionPayload }
   | { type: 'restart' }
   | { type: 'leave' };
 

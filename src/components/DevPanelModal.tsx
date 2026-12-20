@@ -28,10 +28,10 @@ import {
 } from '../shared/gameTypes';
 
 interface DevPanelModalProps {
-  devPin: string | null;
+  devToken: string | null;
   snapshot: GameSnapshot | null;
   localPlayerId: string | null;
-  onUnlock: (pin: string) => void;
+  onUnlock: (token: string) => void;
   onLock: () => void;
   onDevAction: (action: DevActionPayload) => void;
   onGrantScrap: (amount: number) => void;
@@ -44,7 +44,7 @@ const WEAPON_ORDER: WeaponId[] = ['raygun', 'rifle', 'smg', 'shotgun', 'lmg', 's
 const RARITY_ORDER: ItemRarity[] = ['common', 'rare', 'mythic', 'wonder'];
 
 export const DevPanelModal: React.FC<DevPanelModalProps> = ({
-  devPin,
+  devToken,
   snapshot,
   localPlayerId,
   onUnlock,
@@ -56,6 +56,8 @@ export const DevPanelModal: React.FC<DevPanelModalProps> = ({
   onClose,
 }) => {
   const [pinInput, setPinInput] = useState('');
+  const [confirmPinInput, setConfirmPinInput] = useState('');
+  const [authConfigured, setAuthConfigured] = useState<boolean | null>(null);
   const [pinError, setPinError] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
 
@@ -65,6 +67,22 @@ export const DevPanelModal: React.FC<DevPanelModalProps> = ({
     snapshot?.dropRates ?? DEFAULT_DROP_RATES
   );
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (devToken) return;
+    let active = true;
+    fetch('/api/dev/status')
+      .then((res) => res.json())
+      .then((data: { configured?: boolean }) => {
+        if (active) setAuthConfigured(Boolean(data.configured));
+      })
+      .catch(() => {
+        if (active) setAuthConfigured(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [devToken]);
 
   useEffect(() => {
     if (snapshot?.dropRates) {
@@ -82,22 +100,42 @@ export const DevPanelModal: React.FC<DevPanelModalProps> = ({
     setTimeout(() => setStatusNotice(null), 1800);
   };
 
-  const handleVerifyPin = async (e: React.FormEvent) => {
+  const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!pinInput.trim()) return;
+    const cleanPin = pinInput.trim();
+    if (!cleanPin) return;
+    const isSetup = authConfigured === false;
+    if (isSetup) {
+      if (cleanPin.length < 6) {
+        setPinError('Choose a passcode with at least 6 characters.');
+        return;
+      }
+      if (cleanPin !== confirmPinInput.trim()) {
+        setPinError('Passcodes do not match.');
+        return;
+      }
+    }
     setVerifying(true);
     setPinError(null);
     try {
-      const res = await fetch('/api/dev/verify', {
+      const endpoint = isSetup ? '/api/dev/claim' : '/api/dev/verify';
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pin: pinInput.trim() }),
+        body: JSON.stringify({ pin: cleanPin }),
       });
-      if (res.ok) {
-        onUnlock(pinInput.trim());
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        token?: string;
+        error?: string;
+      };
+      if (res.ok && data.ok && data.token) {
+        setAuthConfigured(true);
+        onUnlock(data.token);
         setPinInput('');
+        setConfirmPinInput('');
       } else {
-        setPinError('Invalid developer passcode.');
+        setPinError(data.error || 'Invalid developer passcode.');
       }
     } catch {
       setPinError('Could not reach server to verify passcode.');
@@ -114,8 +152,8 @@ export const DevPanelModal: React.FC<DevPanelModalProps> = ({
   const inMatch = Boolean(snapshot && localPlayerId);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0806]/86 p-3 backdrop-blur-sm">
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border-2 border-[#7A5B36] bg-[#18130E] text-[#E6DCC8] shadow-2xl">
+    <div className="safe-area-modal fixed inset-0 z-50 flex items-center justify-center bg-[#0B0806]/86 backdrop-blur-sm">
+      <div className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border-2 border-[#7A5B36] bg-[#18130E] text-[#E6DCC8] shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#3D3125] bg-[#120E0A] px-4 py-3">
           <div className="flex items-center gap-2">
@@ -123,14 +161,14 @@ export const DevPanelModal: React.FC<DevPanelModalProps> = ({
             <h2 className="font-display text-lg font-bold tracking-wider text-[#F5ECD9] uppercase">
               Developer Control Panel
             </h2>
-            {devPin && (
+            {devToken && (
               <span className="rounded border border-[#3B6B44] bg-[#132617] px-2 py-0.5 font-mono-tabular text-[10px] font-bold text-[#7EF09A] uppercase">
                 Verified
               </span>
             )}
           </div>
           <div className="flex items-center gap-2">
-            {devPin && (
+            {devToken && (
               <button
                 type="button"
                 onClick={() => {
@@ -155,28 +193,57 @@ export const DevPanelModal: React.FC<DevPanelModalProps> = ({
         </div>
 
         {/* Body */}
-        {!devPin ? (
-          <form onSubmit={handleVerifyPin} className="space-y-4 p-6">
-            <p className="text-xs leading-relaxed text-[#B8A78E]">
-              Restricted to game developers. Enter your developer passcode to unlock weapon spawning, wave controls, god mode, and live drop-rate tuning.
-            </p>
-            <input
-              type="password"
-              value={pinInput}
-              onChange={(e) => setPinInput(e.target.value)}
-              placeholder="Enter Developer PIN"
-              autoFocus
-              className="w-full rounded border border-[#5C4B38] bg-[#100C09] px-3.5 py-2.5 font-mono-tabular text-sm text-[#F5ECD9] outline-none focus:border-[#5EE881]"
-            />
+        {!devToken ? (
+          <form onSubmit={handleAuthSubmit} className="space-y-4 p-6">
+            {authConfigured === false ? (
+              <>
+                <p className="text-xs leading-relaxed text-[#B8A78E]">
+                  First-time setup: create a private developer passcode (min 6 characters). It is hashed on the server and locked after claiming. For production deploys, you can also set <span className="font-mono-tabular text-[#F2E8D5]">DEV_PIN</span> in Settings → Secrets.
+                </p>
+                <input
+                  type="password"
+                  value={pinInput}
+                  onChange={(e) => setPinInput(e.target.value)}
+                  placeholder="Create Developer Passcode (6+ chars)"
+                  autoFocus
+                  className="w-full rounded border border-[#5C4B38] bg-[#100C09] px-3.5 py-2.5 font-mono-tabular text-sm text-[#F5ECD9] outline-none focus:border-[#5EE881]"
+                />
+                <input
+                  type="password"
+                  value={confirmPinInput}
+                  onChange={(e) => setConfirmPinInput(e.target.value)}
+                  placeholder="Confirm Developer Passcode"
+                  className="w-full rounded border border-[#5C4B38] bg-[#100C09] px-3.5 py-2.5 font-mono-tabular text-sm text-[#F5ECD9] outline-none focus:border-[#5EE881]"
+                />
+              </>
+            ) : (
+              <>
+                <p className="text-xs leading-relaxed text-[#B8A78E]">
+                  Restricted to game developers. Enter your developer passcode to unlock weapon spawning, wave controls, god mode, and live drop-rate tuning.
+                </p>
+                <input
+                  type="password"
+                  value={pinInput}
+                  onChange={(e) => setPinInput(e.target.value)}
+                  placeholder="Enter Developer Passcode"
+                  autoFocus
+                  className="w-full rounded border border-[#5C4B38] bg-[#100C09] px-3.5 py-2.5 font-mono-tabular text-sm text-[#F5ECD9] outline-none focus:border-[#5EE881]"
+                />
+              </>
+            )}
             {pinError && (
               <p className="text-xs font-semibold text-[#E06854]">{pinError}</p>
             )}
             <button
               type="submit"
-              disabled={verifying || !pinInput.trim()}
+              disabled={verifying || authConfigured === null || !pinInput.trim()}
               className="w-full rounded border border-[#5EE881] bg-[#1B4225] py-2.5 font-display text-sm font-bold tracking-wider text-[#E6FFE9] uppercase transition-colors hover:bg-[#245932] disabled:opacity-50"
             >
-              {verifying ? 'Verifying...' : 'Unlock Developer Panel'}
+              {verifying
+                ? 'Verifying...'
+                : authConfigured === false
+                ? 'Set Passcode & Unlock'
+                : 'Unlock Developer Panel'}
             </button>
           </form>
         ) : (

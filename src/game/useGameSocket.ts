@@ -708,8 +708,8 @@ export function useGameSocket() {
   }, [sendMessage]);
 
   const sendDevAction = useCallback(
-    (pin: string, action: DevActionPayload) => {
-      sendMessage({ type: 'dev_action', pin, action });
+    (token: string, action: DevActionPayload) => {
+      sendMessage({ type: 'dev_action', token, action });
     },
     [sendMessage]
   );

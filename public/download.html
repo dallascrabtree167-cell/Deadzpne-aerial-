@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#16120E" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Dead Zone" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <title>Download Dead Zone Survival</title>
+    <meta
+      name="description"
+      content="Download and install Dead Zone Survival — top-down multiplayer wasteland zombie survival shooter with infinite waves, bosses, and Ranked PvP."
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: max(1.25rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right))
+          max(1.5rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+        background: radial-gradient(circle at top, #271e15 0%, #14100c 68%);
+        color: #e6dcc8;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      .card {
+        width: 100%;
+        max-width: 520px;
+        background: #1b1611;
+        border: 2px solid #594836;
+        border-radius: 14px;
+        padding: 1.75rem;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+        text-align: center;
+      }
+      .icon {
+        width: 96px;
+        height: 96px;
+        border-radius: 22px;
+        border: 2px solid #d4a154;
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+      }
+      h1 {
+        margin: 1rem 0 0.25rem;
+        font-size: 1.85rem;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: #f5ecd9;
+      }
+      .subtitle {
+        margin: 0;
+        font-size: 0.92rem;
+        color: #b5a48b;
+        line-height: 1.5;
+      }
+      .tags {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.45rem;
+        margin: 1.15rem 0 1.4rem;
+      }
+      .tag {
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        padding: 0.3rem 0.65rem;
+        border-radius: 6px;
+        border: 1px solid #4d3e2e;
+        background: #14100c;
+        color: #d4a154;
+      }
+      .actions {
+        display: flex;
+        flex-direction: column;
+        gap: 0.7rem;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        width: 100%;
+        padding: 0.85rem 1.25rem;
+        border-radius: 8px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        text-decoration: none;
+        cursor: pointer;
+        border: 2px solid transparent;
+        transition: filter 0.15s ease, background-color 0.15s ease;
+      }
+      .btn-primary {
+        background: #a84928;
+        border-color: #d4a154;
+        color: #faf0dd;
+      }
+      .btn-primary:hover {
+        background: #bc532e;
+      }
+      .btn-secondary {
+        background: #241c14;
+        border-color: #594836;
+        color: #e6dcc8;
+      }
+      .btn-secondary:hover {
+        border-color: #d4a154;
+        background: #2e241a;
+      }
+      .guide {
+        display: none;
+        margin-top: 1rem;
+        padding: 0.9rem 1rem;
+        border-radius: 8px;
+        border: 1px solid #4d3e2e;
+        background: #14100c;
+        text-align: left;
+        font-size: 0.85rem;
+        line-height: 1.55;
+        color: #c8bba6;
+      }
+      .guide.open {
+        display: block;
+      }
+      .guide strong {
+        color: #f5ecd9;
+      }
+      footer {
+        margin-top: 1.35rem;
+        padding-top: 0.95rem;
+        border-top: 1px solid #33291f;
+        font-size: 0.78rem;
+        color: #8f7e66;
+        display: flex;
+        justify-content: center;
+        gap: 1rem;
+      }
+      footer a {
+        color: #d4a154;
+        text-decoration: none;
+      }
+      footer a:hover {
+        text-decoration: underline;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <img class="icon" src="/pwa-192x192.png" alt="Dead Zone Survival App Icon" />
+      <h1>Dead Zone Survival</h1>
+      <p class="subtitle">
+        Top-down wasteland zombie survival shooter with infinite waves, bosses every 10 rounds,
+        weapon rarities, global co-op, and Ranked PvP.
+      </p>
+
+      <div class="tags">
+        <span class="tag">Multiplayer Co-Op</span>
+        <span class="tag">Ranked PvP</span>
+        <span class="tag">Landscape Fullscreen</span>
+        <span class="tag">Free to Play</span>
+      </div>
+
+      <div class="actions">
+        <button id="installBtn" type="button" class="btn btn-primary">
+          Download &amp; Install App
+        </button>
+        <a href="/" class="btn btn-secondary">Launch Game in Browser</a>
+      </div>
+
+      <div id="guideIOS" class="guide" role="status">
+        <strong>Install on iPhone / iPad:</strong><br />
+        1. Tap the <strong>Share</strong> icon in Safari.<br />
+        2. Tap <strong>Add to Home Screen</strong>.<br />
+        3. Launch Dead Zone Survival from your home screen.
+      </div>
+
+      <div id="guideDefault" class="guide" role="status">
+        <strong>Install on Android / Desktop Chrome:</strong><br />
+        1. Open the browser menu (<strong>⋮</strong>) in the top corner.<br />
+        2. Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.<br />
+        3. Launch Dead Zone Survival from your app drawer.
+      </div>
+
+      <footer>
+        <span>Android · iOS · Desktop</span>
+        <a href="/privacy.html">Privacy Policy</a>
+      </footer>
+    </main>
+
+    <script>
+      let deferredPrompt = null;
+      const installBtn = document.getElementById('installBtn');
+      const guideIOS = document.getElementById('guideIOS');
+      const guideDefault = document.getElementById('guideDefault');
+      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      const isStandalone =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true;
+
+      if (isStandalone) {
+        installBtn.textContent = 'App Installed — Open Game';
+      }
+
+      window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        deferredPrompt = event;
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        installBtn.textContent = 'Installed! Open Game';
+        guideIOS.classList.remove('open');
+        guideDefault.classList.remove('open');
+      });
+
+      installBtn.addEventListener('click', async () => {
+        if (isStandalone) {
+          window.location.href = '/';
+          return;
+        }
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          const result = await deferredPrompt.userChoice;
+          if (result.outcome === 'accepted') {
+            deferredPrompt = null;
+          }
+          return;
+        }
+        (isIOS ? guideIOS : guideDefault).classList.add('open');
+      });
+    </script>
+  </body>
+</html>
