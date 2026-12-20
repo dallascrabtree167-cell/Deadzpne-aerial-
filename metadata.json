@@ -1,0 +1,6 @@
+{
+  "name": "Deadzone Aerial",
+  "description": "A top-down multiplayer free-roam zombie survival shooter with infinite waves, boss encounters every 10 rounds, weapon durability, and tactical map pickups.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
